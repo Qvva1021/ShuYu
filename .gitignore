@@ -1,0 +1,24 @@
+# 编译构建产物
+backend/target/
+*.class
+*.jar
+*.war
+
+# IDE 本地配置
+.idea/
+*.iml
+.vscode/
+
+# Python 虚拟环境
+.venv/
+__pycache__/
+*.pyc
+
+# 原始开源全量数据集（体积大、文件数过多，由 scripts/clean_and_import.py 离线读取）
+data/
+
+# 系统与日志临时文件
+.DS_Store
+Thumbs.db
+*.log
+!docs/clean_import.log

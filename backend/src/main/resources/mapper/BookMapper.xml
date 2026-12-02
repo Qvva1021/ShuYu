@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shuyu.books.mapper.BookMapper">
+
+    <sql id="Book_Base_Columns">
+        id, source_uid, title, title_initial, title_pinyin,
+        author, dynasty, language, country,
+        chapter_unit, chapter_count, word_count,
+        source_site, source_url, fingerprint,
+        shelf_count, status, created_at, updated_at
+    </sql>
+
+    <sql id="Query_Where_Clause">
+        WHERE status = 1
+        <if test="q.keyword != null and q.keyword != ''">
+            AND (title LIKE CONCAT('%', #{q.keyword}, '%') OR author LIKE CONCAT('%', #{q.keyword}, '%'))
+        </if>
+        <if test="q.title != null and q.title != ''">
+            AND title LIKE CONCAT('%', #{q.title}, '%')
+        </if>
+        <if test="q.author != null and q.author != ''">
+            AND author LIKE CONCAT('%', #{q.author}, '%')
+        </if>
+        <if test="q.dynasty != null and q.dynasty != ''">
+            AND dynasty = #{q.dynasty}
+        </if>
+        <if test="q.initial != null and q.initial != ''">
+            AND title_initial = UPPER(#{q.initial})
+        </if>
+    </sql>
+
+    <select id="countActiveBooks" resultType="long">
+        SELECT COUNT(*) FROM book WHERE status = 1
+    </select>
+
+    <select id="countByQuery" resultType="long">
+        SELECT COUNT(*) FROM book
+        <include refid="Query_Where_Clause"/>
+    </select>
+
+    <select id="selectByQuery" resultType="com.shuyu.books.entity.Book">
+        SELECT
+        <include refid="Book_Base_Columns"/>
+        FROM book
+        <include refid="Query_Where_Clause"/>
+        <choose>
+            <when test="sortKey == 'initial_asc'">
+                ORDER BY title_initial ASC, title_pinyin ASC, id ASC
+            </when>
+            <when test="sortKey == 'initial_desc'">
+                ORDER BY title_initial DESC, title_pinyin DESC, id DESC
+            </when>
+            <when test="sortKey == 'words_asc'">
+                ORDER BY word_count ASC, id ASC
+            </when>
+            <when test="sortKey == 'words_desc'">
+                ORDER BY word_count DESC, id ASC
+            </when>
+            <when test="sortKey == 'chapters_asc'">
+                ORDER BY chapter_count ASC, id ASC
+            </when>
+            <when test="sortKey == 'chapters_desc'">
+                ORDER BY chapter_count DESC, id ASC
+            </when>
+            <when test="sortKey == 'shelf_asc'">
+                ORDER BY shelf_count ASC, word_count ASC, id ASC
+            </when>
+            <otherwise>
+                ORDER BY shelf_count DESC, word_count DESC, id ASC
+            </otherwise>
+        </choose>
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="selectActiveById" resultType="com.shuyu.books.entity.Book">
+        SELECT
+        <include refid="Book_Base_Columns"/>
+        FROM book
+        WHERE id = #{id} AND status = 1
+    </select>
+
+    <select id="selectDynastyStats" resultType="com.shuyu.books.vo.DynastyStatVO">
+        SELECT dynasty, COUNT(*) AS book_count
+        FROM book
+        WHERE status = 1
+        GROUP BY dynasty
+        ORDER BY book_count DESC, dynasty ASC
+    </select>
+
+</mapper>
