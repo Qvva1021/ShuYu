@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>典籍检索 · 书屿</title>
+  <link rel="stylesheet" href="css/common.css?v=2" />
+  <script src="js/common.js?v=2"></script>
+  <style>
+    .filter-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .filter-field label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .filter-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    /* A-Z 拼音首字母快捷索引条 */
+    .alpha-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .alpha-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-right: 4px;
+    }
+
+    .alpha-btn {
+      min-width: 30px;
+      height: 30px;
+      padding: 0 7px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-input);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+
+    .alpha-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .alpha-btn.active {
+      background-color: var(--primary);
+      color: var(--primary-text);
+      border-color: var(--primary);
+    }
+
+    /* 检索结果列表卡片 */
+    .result-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 18px 0 12px;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .book-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .book-row-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--gold);
+      border-radius: 8px;
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .book-row-card:hover {
+      border-left-color: var(--seal);
+      box-shadow: var(--shadow);
+    }
+
+    .book-row-main {
+      flex: 1;
+      min-width: 260px;
+    }
+
+    .book-row-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .book-row-title h3 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .book-row-title h3:hover {
+      color: var(--primary);
+      text-decoration: underline;
+    }
+
+    .book-row-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .book-row-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pagination-bar {
+      margin-top: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    @media (max-width: 900px) {
+      .filter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 560px) {
+      .filter-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main class="main-content">
+    <div class="container">
+      <section class="card">
+        <div class="section-head">
+          <h1 class="section-title">典籍多维检索与首字母索引</h1>
+          <span style="font-size:13px; color:var(--text-muted);">支持书名、作者、朝代、拼音首字母 A–Z 筛选与排序</span>
+        </div>
+
+        <form onsubmit="return submitSearchForm(event)">
+          <div class="filter-grid">
+            <div class="filter-field">
+              <label for="f-keyword">综合关键词（书名 / 作者）</label>
+              <input id="f-keyword" class="input" type="text" placeholder="如：红楼、李白" />
+            </div>
+            <div class="filter-field">
+              <label for="f-author">作者精确/模糊</label>
+              <input id="f-author" class="input" type="text" placeholder="如：曹雪芹、司马迁" />
+            </div>
+            <div class="filter-field">
+              <label for="f-dynasty">朝代筛选</label>
+              <select id="f-dynasty" class="select">
+                <option value="">全部朝代</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="f-sort">排序方式</label>
+              <select id="f-sort" class="select">
+                <option value="initial_asc">按拼音首字母（A → Z）</option>
+                <option value="shelf_desc">按书架热度（高 → 低）</option>
+                <option value="words_desc">按总字数（多 → 少）</option>
+                <option value="words_asc">按总字数（少 → 多）</option>
+                <option value="chapters_desc">按总章节（多 → 少）</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="filter-actions">
+            <div style="display:flex; gap:8px;">
+              <button type="submit" class="btn btn-primary">🔍 立即检索</button>
+              <button type="button" class="btn btn-ghost" onclick="resetFilters()">重置条件</button>
+            </div>
+            <span id="active-filter-tip" style="font-size:13px; color:var(--text-muted);"></span>
+          </div>
+        </form>
+
+        <!-- A-Z 拼音首字母快捷索引条 -->
+        <div class="alpha-bar" id="alpha-bar"></div>
+      </section>
+
+      <div class="result-toolbar">
+        <span id="result-summary">正在查询典籍目录...</span>
+        <span>每页展示 12 部经典</span>
+      </div>
+
+      <section id="search-results" class="book-list"></section>
+
+      <div id="pagination-bar" class="pagination-bar"></div>
+    </div>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script>
+    const LETTERS = ["", ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ".split(""), "#"];
+    let state = {
+      keyword: "",
+      title: "",
+      author: "",
+      dynasty: "",
+      initial: "",
+      sortBy: "initial",
+      order: "asc",
+      page: 1,
+      size: 12
+    };
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      renderHeader("search");
+      renderFooter();
+
+      readUrlParamsIntoState();
+      renderAlphaBar();
+      await loadDynastyOptions();
+      syncFormWithState();
+      loadBooks();
+    });
+
+    function readUrlParamsIntoState() {
+      const params = new URLSearchParams(window.location.search);
+      state.keyword = params.get("keyword") || "";
+      state.title = params.get("title") || "";
+      state.author = params.get("author") || "";
+      state.dynasty = params.get("dynasty") || "";
+      state.initial = params.get("initial") || "";
+      state.sortBy = params.get("sortBy") || "initial";
+      state.order = params.get("order") || (state.sortBy === "initial" ? "asc" : "desc");
+      state.page = Math.max(1, parseInt(params.get("page") || "1", 10));
+    }
+
+    function syncFormWithState() {
+      document.getElementById("f-keyword").value = state.keyword || state.title || "";
+      document.getElementById("f-author").value = state.author;
+      document.getElementById("f-dynasty").value = state.dynasty;
+      const sortCombo = state.sortBy + "_" + state.order;
+      const sortEl = document.getElementById("f-sort");
+      if ([...sortEl.options].some(opt => opt.value === sortCombo)) {
+        sortEl.value = sortCombo;
+      }
+      renderAlphaBar();
+    }
+
+    function renderAlphaBar() {
+      const bar = document.getElementById("alpha-bar");
+      bar.innerHTML = `<span class="alpha-label">首字母索引：</span>` + LETTERS.map(letter => {
+        const label = letter === "" ? "全部" : letter;
+        const active = (state.initial || "").toUpperCase() === letter;
+        return `<button type="button" class="alpha-btn ${active ? "active" : ""}" onclick="selectInitial('${letter}')">${label}</button>`;
+      }).join("");
+    }
+
+    async function loadDynastyOptions() {
+      const selectEl = document.getElementById("f-dynasty");
+      try {
+        const stats = await apiRequest("/books/dynasties");
+        (stats || []).forEach(item => {
+          const opt = document.createElement("option");
+          opt.value = item.dynasty;
+          opt.textContent = `${item.dynasty}（${item.bookCount} 部）`;
+          selectEl.appendChild(opt);
+        });
+      } catch (e) {
+        // 即使统计失败也不阻断检索
+      }
+    }
+
+    function submitSearchForm(event) {
+      event.preventDefault();
+      state.keyword = document.getElementById("f-keyword").value.trim();
+      state.title = "";
+      state.author = document.getElementById("f-author").value.trim();
+      state.dynasty = document.getElementById("f-dynasty").value;
+
+      const [sortBy, order] = document.getElementById("f-sort").value.split("_");
+      state.sortBy = sortBy;
+      state.order = order;
+      state.page = 1;
+
+      loadBooks();
+      return false;
+    }
+
+    function selectInitial(letter) {
+      state.initial = letter;
+      state.sortBy = "initial";
+      state.order = "asc";
+      state.page = 1;
+      syncFormWithState();
+      loadBooks();
+    }
+
+    function resetFilters() {
+      state = {
+        keyword: "",
+        title: "",
+        author: "",
+        dynasty: "",
+        initial: "",
+        sortBy: "initial",
+        order: "asc",
+        page: 1,
+        size: 12
+      };
+      syncFormWithState();
+      loadBooks();
+    }
+
+    async function loadBooks() {
+      const listEl = document.getElementById("search-results");
+      const summaryEl = document.getElementById("result-summary");
+      const tipEl = document.getElementById("active-filter-tip");
+
+      listEl.innerHTML = "<div class='card'>正在检索典籍目录...</div>";
+
+      // 拼装查询参数
+      const query = new URLSearchParams();
+      if (state.keyword) query.set("keyword", state.keyword);
+      if (state.title) query.set("title", state.title);
+      if (state.author) query.set("author", state.author);
+      if (state.dynasty) query.set("dynasty", state.dynasty);
+      if (state.initial) query.set("initial", state.initial);
+      query.set("sortBy", state.sortBy);
+      query.set("order", state.order);
+      query.set("page", String(state.page));
+      query.set("size", String(state.size));
+
+      const tips = [];
+      if (state.keyword) tips.push("关键词：" + state.keyword);
+      if (state.dynasty) tips.push("朝代：" + state.dynasty);
+      if (state.initial) tips.push("首字母：" + state.initial);
+      tipEl.textContent = tips.length > 0 ? ("当前筛选 → " + tips.join(" | ")) : "当前展示全库书目";
+
+      try {
+        const pageData = await apiRequest("/books?" + query.toString());
+        const records = pageData.records || [];
+        const total = pageData.total || 0;
+        const totalPages = Math.max(1, Math.ceil(total / state.size));
+
+        summaryEl.textContent = `共检索到 ${total.toLocaleString()} 部经典图书（第 ${pageData.page} / ${totalPages} 页）`;
+
+        if (records.length === 0) {
+          listEl.innerHTML = `
+            <div class="card" style="text-align:center; padding:36px;">
+              <p style="font-size:16px; margin-bottom:12px;">未找到符合当前筛选条件的典籍</p>
+              <button type="button" class="btn btn-outline" onclick="resetFilters()">清空筛选再看看</button>
+            </div>
+          `;
+          document.getElementById("pagination-bar").innerHTML = "";
+          return;
+        }
+
+        // 展示全部 11 个规范化书目字段
+        listEl.innerHTML = records.map(book => {
+          const readHref = safeHttpUrl(book.sourceUrl);
+          return `
+            <article class="book-row-card">
+              <div class="book-row-main">
+                <div class="book-row-title">
+                  <span class="badge-gold">${escapeHtml(book.titleInitial || "#")}</span>
+                  <h3 onclick="openBookDetailModal(${book.id})">《${escapeHtml(book.title)}》</h3>
+                  <span class="badge-seal">${escapeHtml(book.dynasty)}</span>
+                </div>
+                <div class="book-row-meta">
+                  <span>作者：<strong>${escapeHtml(book.author)}</strong></span>
+                  <span>语种/地区：${escapeHtml(book.language)} · ${escapeHtml(book.country)}</span>
+                  <span>体例：${book.chapterCount ?? 0} ${escapeHtml(book.chapterUnit || "章")}</span>
+                  <span>字数：${Number(book.wordCount || 0).toLocaleString()} 字</span>
+                  <span>书架热度：${book.shelfCount ?? 0}</span>
+                  <span>来源库：${escapeHtml(book.sourceSite || "-")}</span>
+                </div>
+              </div>
+              <div class="book-row-actions">
+                <button type="button" class="btn btn-sm btn-ghost" onclick="openBookDetailModal(${book.id})">详情</button>
+                ${readHref ? `<a class="btn btn-sm btn-outline" href="${escapeHtml(readHref)}" target="_blank" rel="noopener noreferrer">原站阅读 ↗</a>` : ""}
+                <button type="button" class="btn btn-sm btn-seal" onclick="addBookToBookshelf(${book.id}, this)">+ 加入书架</button>
+              </div>
+            </article>
+          `;
+        }).join("");
+
+        renderPagination(pageData.page, totalPages);
+      } catch (err) {
+        summaryEl.textContent = "检索失败";
+        listEl.innerHTML = `<div class="card" style="color:var(--seal);">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function renderPagination(currentPage, totalPages) {
+      const bar = document.getElementById("pagination-bar");
+      renderPageJumpBar(bar, currentPage, totalPages, goPage);
+    }
+
+    function goPage(nextPage) {
+      state.page = Math.max(1, nextPage);
+      loadBooks();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  </script>
+</body>
+</html>

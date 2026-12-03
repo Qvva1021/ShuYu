@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>书屿 · 中文经典文学目录与阅读书架平台</title>
+  <link rel="stylesheet" href="css/common.css?v=2" />
+  <script src="js/common.js?v=2"></script>
+  <style>
+    /* ---------- 1. 大画幅轮播海报区 ---------- */
+    .hero-carousel {
+      position: relative;
+      height: 360px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid var(--gold);
+      box-shadow: var(--shadow);
+      background-color: var(--bg-card);
+    }
+
+    .hero-slide-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: right center;
+      display: block;
+      transition: opacity 0.4s ease;
+    }
+
+    /* 左侧柔和渐变遮罩：日间保证浅纸感，夜间让竖排古诗依然醒目 */
+    .hero-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        90deg,
+        rgba(247, 242, 231, 0.90) 0%,
+        rgba(247, 242, 231, 0.62) 26%,
+        rgba(247, 242, 231, 0.08) 58%,
+        rgba(247, 242, 231, 0) 100%
+      );
+      pointer-events: none;
+    }
+
+    html[data-theme="dark"] .hero-overlay {
+      background: linear-gradient(
+        90deg,
+        rgba(25, 20, 17, 0.92) 0%,
+        rgba(25, 20, 17, 0.68) 30%,
+        rgba(25, 20, 17, 0.25) 64%,
+        rgba(25, 20, 17, 0.12) 100%
+      );
+    }
+
+    /* 左侧竖排题字 + 朱砂书屿小印 + 竖排两列古诗（下方留出行动按钮，避免重叠） */
+    .hero-left-poetry {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 60px;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 18px 0;
+    }
+
+    .hero-poetry-cols {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .hero-title-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hero-calligraphy {
+      font-family: var(--font-serif);
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: 6px;
+      line-height: 1.1;
+      color: var(--text-main);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    .hero-seal {
+      padding: 3px 6px;
+      background-color: var(--seal);
+      color: #F7F2E7;
+      font-family: var(--font-serif);
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      letter-spacing: 2px;
+    }
+
+    .hero-poem-lines {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      line-height: 1.85;
+      letter-spacing: 4px;
+      color: var(--primary);
+      max-height: 220px;
+    }
+
+    .hero-action-float {
+      position: static;
+    }
+
+    .carousel-arrow {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 5;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: rgba(253, 251, 247, 0.86);
+      color: #2D241E;
+      font-size: 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    html[data-theme="dark"] .carousel-arrow {
+      background: rgba(25, 20, 17, 0.78);
+      color: #EBE2D0;
+    }
+
+    .carousel-arrow:hover {
+      background-color: var(--primary);
+      color: var(--primary-text);
+      border-color: var(--primary);
+    }
+
+    .carousel-arrow.prev { left: 12px; }
+    .carousel-arrow.next { right: 12px; }
+
+    .carousel-dots {
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 5;
+      display: flex;
+      gap: 8px;
+    }
+
+    .carousel-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(253, 251, 247, 0.75);
+      cursor: pointer;
+      padding: 0;
+      transition: all 0.25s;
+    }
+
+    .carousel-dot.active {
+      width: 26px;
+      background-color: var(--seal);
+      border-color: var(--seal);
+    }
+
+    /* ---------- 2. 轮播下方加大居中全库检索框 ---------- */
+    .hero-search-section {
+      margin: 26px auto 28px;
+      max-width: 780px;
+      text-align: center;
+    }
+
+    .big-search-form {
+      display: flex;
+      align-items: stretch;
+      background-color: var(--bg-input);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      transition: border-color 0.2s;
+    }
+
+    .big-search-form:focus-within {
+      border-color: var(--primary);
+    }
+
+    .big-search-icon {
+      display: flex;
+      align-items: center;
+      padding-left: 16px;
+      color: var(--text-muted);
+      font-size: 18px;
+    }
+
+    .big-search-input {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--text-main);
+      padding: 15px 14px;
+      font-size: 16px;
+    }
+
+    .big-search-btn {
+      border: none;
+      background-color: var(--primary);
+      color: var(--primary-text);
+      padding: 0 32px;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 3px;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+
+    .big-search-btn:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .hot-keywords {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .hot-chip {
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .hot-chip:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    /* ---------- 3. 下部双栏：典籍推荐（线装封面 Top 5） + 朝代索引与按朝代前五 ---------- */
+    .showcase-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    /* 5 册竖版线装古籍封面 */
+    .book-covers-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .thread-book-card {
+      position: relative;
+      border-radius: 6px;
+      padding: 14px 10px 12px 16px;
+      min-height: 200px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      border: 1px solid var(--gold);
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(45, 36, 30, 0.16);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .thread-book-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 18px rgba(45, 36, 30, 0.24);
+    }
+
+    /* 线装书左侧四眼装订线 */
+    .thread-stitch {
+      position: absolute;
+      left: 6px;
+      top: 12px;
+      bottom: 12px;
+      width: 4px;
+      border-right: 1px dashed rgba(247, 242, 231, 0.45);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .thread-stitch span {
+      width: 5px;
+      height: 1px;
+      background: rgba(247, 242, 231, 0.6);
+      display: block;
+    }
+
+    .cover-rank-tag {
+      font-family: var(--font-serif);
+      font-size: 12px;
+      padding: 1px 6px;
+      border-radius: 3px;
+      background: rgba(0, 0, 0, 0.24);
+      color: #F7F2E7;
+    }
+
+    .cover-title-vertical {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      max-height: 112px;
+      overflow: hidden;
+      text-align: center;
+    }
+
+    .cover-meta-bottom {
+      font-size: 11px;
+      opacity: 0.9;
+      text-align: center;
+      width: 100%;
+    }
+
+    /* 经典五种敦煌矿物封面配色 */
+    .cover-tone-0 { background: linear-gradient(180deg, #98362B 0%, #74261E 100%); color: #F7F2E7; }
+    .cover-tone-1 { background: linear-gradient(180deg, #CFA56C 0%, #AE7F45 100%); color: #2D241E; }
+    .cover-tone-2 { background: linear-gradient(180deg, #4E555B 0%, #34393E 100%); color: #F7F2E7; }
+    .cover-tone-3 { background: linear-gradient(180deg, #B6824B 0%, #8C5E30 100%); color: #FBF8F1; }
+    .cover-tone-4 { background: linear-gradient(180deg, #4B534B 0%, #2F362F 100%); color: #F7F2E7; }
+
+    /* 热度前五文字列表（辅助展示作者与快捷入架） */
+    .rank-compact-list {
+      margin-top: 16px;
+      border-top: 1px dashed var(--border);
+      padding-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .rank-compact-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border);
+      font-size: 13px;
+    }
+
+    /* 右栏：竖排朝代牌匾 + 该朝代前五清单 */
+    .dynasty-plaques {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .dynasty-plaque-btn {
+      height: 82px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-input);
+      color: var(--text-main);
+      font-family: var(--font-serif);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .dynasty-plaque-btn:hover {
+      border-color: var(--gold);
+      color: var(--primary);
+    }
+
+    .dynasty-plaque-btn.active {
+      background-color: var(--gold-bg);
+      color: var(--gold-text);
+      border-color: var(--gold);
+      box-shadow: 0 3px 10px rgba(201, 151, 62, 0.2);
+    }
+
+    .dynasty-book-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .dynasty-book-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 6px;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border);
+    }
+
+    .dynasty-book-title {
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .dynasty-book-title:hover {
+      color: var(--primary);
+      text-decoration: underline;
+    }
+
+    .dynasty-book-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* ---------- 4. 右侧垂直居中的可收缩快速导航栏 ---------- */
+    .quick-nav-dock {
+      position: fixed;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 95;
+      display: flex;
+      align-items: center;
+    }
+
+    .quick-nav-handle {
+      width: 28px;
+      height: 68px;
+      border-radius: 8px 0 0 8px;
+      border: 1px solid var(--gold);
+      border-right: none;
+      background-color: var(--primary);
+      color: var(--primary-text);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: -3px 4px 12px rgba(0, 0, 0, 0.16);
+    }
+
+    .quick-nav-panel {
+      width: 136px;
+      background-color: var(--drawer-bg);
+      border: 1px solid var(--gold);
+      border-radius: 0 10px 10px 0;
+      padding: 12px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(6px);
+    }
+
+    .quick-nav-dock.collapsed .quick-nav-panel {
+      display: none;
+    }
+
+    .quick-nav-dock.collapsed .quick-nav-handle {
+      border-radius: 8px;
+      border-right: 1px solid var(--gold);
+    }
+
+    .quick-nav-title {
+      font-family: var(--font-serif);
+      font-size: 14px;
+      font-weight: 700;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      color: var(--primary);
+    }
+
+    .quick-nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .quick-nav-link {
+      display: block;
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-size: 13px;
+      color: var(--text-main);
+      cursor: pointer;
+      border: 1px solid transparent;
+      background: transparent;
+      text-align: left;
+      transition: all 0.18s;
+    }
+
+    .quick-nav-link:hover {
+      background-color: var(--gold-bg);
+      color: var(--gold-text);
+      border-color: rgba(201, 151, 62, 0.4);
+    }
+
+    /* ---------- 5. 响应式适配（为右侧导航条留出安全宽度，绝不遮挡轮播右箭头） ---------- */
+    @media (min-width: 981px) and (max-width: 1520px) {
+      .main-content .container {
+        padding-right: 176px;
+        transition: padding-right 0.25s ease;
+      }
+      body.dock-collapsed .main-content .container {
+        padding-right: 52px;
+      }
+    }
+
+    @media (max-width: 980px) {
+      .showcase-grid {
+        grid-template-columns: 1fr;
+      }
+      .quick-nav-dock {
+        display: none;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .hero-carousel {
+        height: 260px;
+      }
+      .hero-left-poetry {
+        left: 48px;
+        gap: 10px;
+      }
+      .hero-poetry-cols {
+        gap: 12px;
+      }
+      .hero-calligraphy {
+        font-size: 24px;
+      }
+      .hero-poem-lines {
+        font-size: 13px;
+      }
+      .book-covers-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .dynasty-plaques {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 公共顶部导航栏（由 common.js 自动填充） -->
+  <header id="site-header"></header>
+
+  <main class="main-content">
+    <div class="container">
+      <!-- 一、大画幅古风画卷轮播（左侧竖排题字 + 竖排古诗） -->
+      <section id="sec-carousel" class="hero-carousel" aria-label="经典主题画卷轮播">
+        <img id="carousel-img" class="hero-slide-img" src="images/banner-tang.jpg" alt="盛唐风华古风画卷" />
+        <div class="hero-overlay"></div>
+
+        <button type="button" class="carousel-arrow prev" onclick="switchSlide(-1)" title="上一幅">‹</button>
+
+        <div class="hero-left-poetry">
+          <div class="hero-poetry-cols">
+            <div class="hero-title-col">
+              <div id="carousel-title" class="v-text hero-calligraphy">盛唐风华</div>
+              <span class="hero-seal">书屿</span>
+            </div>
+            <div id="carousel-poem" class="v-text hero-poem-lines"></div>
+          </div>
+          <div class="hero-action-float">
+            <a id="carousel-cta" href="search.html?dynasty=唐" class="btn btn-sm btn-primary">赏析该朝代典籍 →</a>
+          </div>
+        </div>
+
+        <button type="button" class="carousel-arrow next" onclick="switchSlide(1)" title="下一幅">›</button>
+        <div id="carousel-dots" class="carousel-dots"></div>
+      </section>
+
+      <!-- 二、轮播下方加大居中检索栏 -->
+      <section id="sec-search" class="hero-search-section">
+        <form class="big-search-form" onsubmit="return handleHomeSearch(event)">
+          <span class="big-search-icon">🔍</span>
+          <input id="home-search-input" class="big-search-input" type="text"
+                 placeholder="输入书名、作者或关键词（如：红楼梦、曹雪芹、唐诗、史记）..." />
+          <button type="submit" class="big-search-btn">检 索</button>
+        </form>
+        <div class="hot-keywords">
+          <span>热门检索：</span>
+          <button type="button" class="hot-chip" onclick="quickSearch('红楼梦')">红楼梦</button>
+          <button type="button" class="hot-chip" onclick="quickSearch('三国演义')">三国演义</button>
+          <button type="button" class="hot-chip" onclick="quickSearch('唐诗')">唐诗</button>
+          <button type="button" class="hot-chip" onclick="quickSearch('史记')">史记</button>
+          <button type="button" class="hot-chip" onclick="quickSearch('苏轼')">苏轼</button>
+        </div>
+      </section>
+
+      <!-- 三、下部双栏展示：左「典籍推荐 Top 5」 + 右「朝代索引与按朝代前五」 -->
+      <section id="sec-showcase" class="showcase-grid">
+        <!-- 左栏：总排行榜前五（竖版线装书封面 + 列表） -->
+        <div id="sec-recommend" class="card">
+          <div class="section-head">
+            <h2 class="section-title">典籍推荐 · 热度前五</h2>
+            <a href="ranking.html" class="more-link">查看完整榜单 →</a>
+          </div>
+          <div id="top-covers-grid" class="book-covers-grid">
+            <p style="grid-column:1/-1; color:var(--text-muted);">正在加载推荐典籍...</p>
+          </div>
+          <div id="top-compact-list" class="rank-compact-list"></div>
+        </div>
+
+        <!-- 右栏：朝代索引与朝代热门前五 -->
+        <div id="sec-dynasty" class="card">
+          <div class="section-head">
+            <h2 class="section-title">朝代索引 · 按朝代前五</h2>
+            <a href="search.html" class="more-link">全部朝代筛选 →</a>
+          </div>
+          <div id="dynasty-plaques" class="dynasty-plaques"></div>
+          <div id="dynasty-top-list" class="dynasty-book-list">
+            <p style="color:var(--text-muted);">正在加载朝代典籍...</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- 右侧垂直居中的可收缩悬浮快速导航栏 -->
+  <aside id="quick-nav-dock" class="quick-nav-dock" aria-label="右侧快速导航">
+    <button type="button" id="quick-nav-handle" class="quick-nav-handle" onclick="toggleQuickNav()" title="展开或收起快速导航">›</button>
+    <div class="quick-nav-panel">
+      <div class="quick-nav-title">→ 快速导航</div>
+      <div class="quick-nav-list">
+        <button type="button" class="quick-nav-link" onclick="scrollToSection('sec-carousel')">🖼 轮播展厅</button>
+        <button type="button" class="quick-nav-link" onclick="scrollToSection('sec-search')">🔍 全库检索</button>
+        <button type="button" class="quick-nav-link" onclick="scrollToSection('sec-recommend')">📖 典籍推荐</button>
+        <button type="button" class="quick-nav-link" onclick="scrollToSection('sec-dynasty')">🏛 朝代索引</button>
+        <button type="button" class="quick-nav-link" onclick="scrollToSection('site-footer')">📜 数据致谢</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 公共底部数据源致谢页脚（由 common.js 自动填充） -->
+  <footer id="site-footer"></footer>
+
+  <script>
+    // 1. 三幅古风画卷轮播配置（每幅配对应朝代、竖排古诗与跳转链接）
+    const HERO_SLIDES = [
+      {
+        title: "盛唐风华",
+        poem: "长安一片月\n笔落惊风雨",
+        img: "images/banner-tang.jpg",
+        ctaText: "探索唐代典籍 →",
+        href: "search.html?dynasty=" + encodeURIComponent("唐")
+      },
+      {
+        title: "明清雅集",
+        poem: "满纸荒唐言\n青山依旧在",
+        img: "images/banner-mingqing.jpg",
+        ctaText: "探索清代典籍 →",
+        href: "search.html?dynasty=" + encodeURIComponent("清")
+      },
+      {
+        title: "史汉风骨",
+        poem: "究天人之际\n通古今之变",
+        img: "images/banner-shihan.jpg",
+        ctaText: "探索汉代典籍 →",
+        href: "search.html?dynasty=" + encodeURIComponent("汉")
+      }
+    ];
+
+    const CN_RANKS = ["壹", "贰", "叁", "肆", "伍"];
+    let currentSlide = 0;
+    let slideTimer = null;
+    let currentDynasty = "清";
+
+    // 页面加载完成后初始化
+    document.addEventListener("DOMContentLoaded", () => {
+      renderHeader("index");
+      renderFooter();
+
+      renderSlide();
+      startAutoSlide();
+
+      // 鼠标悬停在轮播上时暂停自动切换，移开后继续
+      const carouselEl = document.getElementById("sec-carousel");
+      carouselEl.addEventListener("mouseenter", () => clearInterval(slideTimer));
+      carouselEl.addEventListener("mouseleave", startAutoSlide);
+
+      // 加载首页数据：总榜前五 + 朝代索引
+      loadTopFiveBooks();
+      loadDynastyTabs();
+    });
+
+    // ---------- 轮播图控制逻辑 ----------
+    function renderSlide() {
+      const slide = HERO_SLIDES[currentSlide];
+      document.getElementById("carousel-img").src = slide.img;
+      document.getElementById("carousel-img").alt = slide.title;
+      document.getElementById("carousel-title").textContent = slide.title;
+      document.getElementById("carousel-poem").innerHTML = slide.poem.replace("\n", "<br/>");
+      document.getElementById("carousel-cta").textContent = slide.ctaText;
+      document.getElementById("carousel-cta").href = slide.href;
+
+      const dotsEl = document.getElementById("carousel-dots");
+      dotsEl.innerHTML = HERO_SLIDES.map((_, idx) => `
+        <button type="button" class="carousel-dot ${idx === currentSlide ? "active" : ""}"
+                onclick="goSlide(${idx})" title="第 ${idx + 1} 幅画卷"></button>
+      `).join("");
+    }
+
+    function switchSlide(step) {
+      currentSlide = (currentSlide + step + HERO_SLIDES.length) % HERO_SLIDES.length;
+      renderSlide();
+    }
+
+    function goSlide(idx) {
+      currentSlide = idx;
+      renderSlide();
+    }
+
+    function startAutoSlide() {
+      clearInterval(slideTimer);
+      slideTimer = setInterval(() => switchSlide(1), 5000);
+    }
+
+    // ---------- 搜索跳转逻辑 ----------
+    function handleHomeSearch(event) {
+      event.preventDefault();
+      const kw = document.getElementById("home-search-input").value.trim();
+      window.location.href = kw ? ("search.html?keyword=" + encodeURIComponent(kw)) : "search.html";
+      return false;
+    }
+
+    function quickSearch(keyword) {
+      window.location.href = "search.html?keyword=" + encodeURIComponent(keyword);
+    }
+
+    // ---------- 右侧悬浮快速导航逻辑 ----------
+    function toggleQuickNav() {
+      const dock = document.getElementById("quick-nav-dock");
+      const handle = document.getElementById("quick-nav-handle");
+      dock.classList.toggle("collapsed");
+      const isCollapsed = dock.classList.contains("collapsed");
+      document.body.classList.toggle("dock-collapsed", isCollapsed);
+      handle.textContent = isCollapsed ? "‹" : "›";
+    }
+
+    function scrollToSection(sectionId) {
+      const target = document.getElementById(sectionId);
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }
+
+    // ---------- 加载典籍推荐（总榜 Top 5） ----------
+    async function loadTopFiveBooks() {
+      const coversEl = document.getElementById("top-covers-grid");
+      const listEl = document.getElementById("top-compact-list");
+
+      try {
+        const books = await apiRequest("/books/rankings?type=shelf&limit=5");
+        if (!books || books.length === 0) {
+          coversEl.innerHTML = "<p style='color:var(--text-muted);'>暂无推荐图书</p>";
+          return;
+        }
+
+        // 1. 渲染 5 册竖版线装书封面
+        coversEl.innerHTML = books.map((book, idx) => `
+          <div class="thread-book-card cover-tone-${idx % 5}" onclick="openBookDetailModal(${book.id})" title="点击查看《${escapeHtml(book.title)}》详情">
+            <div class="thread-stitch"><span></span><span></span><span></span><span></span></div>
+            <span class="cover-rank-tag">${CN_RANKS[idx] || (idx + 1)}</span>
+            <div class="v-text cover-title-vertical">${escapeHtml(book.title)}</div>
+            <div class="cover-meta-bottom">${escapeHtml(book.dynasty)} · ${escapeHtml(book.author)}</div>
+          </div>
+        `).join("");
+
+        // 2. 下方附带快捷“+ 加入书架”和原站阅读行
+        listEl.innerHTML = books.map((book, idx) => {
+          const readHref = safeHttpUrl(book.sourceUrl);
+          return `
+            <div class="rank-compact-row">
+              <div style="min-width:0; flex:1;">
+                <span class="badge-gold" style="margin-right:6px;">${CN_RANKS[idx] || (idx + 1)}</span>
+                <strong style="cursor:pointer;" onclick="openBookDetailModal(${book.id})">《${escapeHtml(book.title)}》</strong>
+                <span style="color:var(--text-muted); margin-left:6px;">${escapeHtml(book.author)} · 热度 ${book.shelfCount ?? 0}</span>
+              </div>
+              <div style="display:flex; gap:6px; shrink:0;">
+                ${readHref ? `<a class="btn btn-sm btn-ghost" href="${escapeHtml(readHref)}" target="_blank" rel="noopener noreferrer">阅读</a>` : ""}
+                <button type="button" class="btn btn-sm btn-seal" onclick="addBookToBookshelf(${book.id}, this)">+ 书架</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      } catch (err) {
+        coversEl.innerHTML = `<p style="grid-column:1/-1; color:var(--seal);">${escapeHtml(err.message)}</p>`;
+      }
+    }
+
+    // ---------- 加载朝代牌匾与按朝代前五 ----------
+    async function loadDynastyTabs() {
+      const plaquesEl = document.getElementById("dynasty-plaques");
+      // 默认优先展示代表性的六大朝代，若后端返回了统计也优先从中挑选
+      const preferredDynasties = ["清", "明", "宋", "唐", "元", "汉"];
+
+      try {
+        const stats = await apiRequest("/books/dynasties");
+        const availableNames = (stats || []).map(s => s.dynasty);
+        const displayDynasties = preferredDynasties.filter(d => availableNames.includes(d));
+        const finalDynasties = displayDynasties.length > 0 ? displayDynasties : availableNames.slice(0, 6);
+
+        if (finalDynasties.length > 0 && !finalDynasties.includes(currentDynasty)) {
+          currentDynasty = finalDynasties[0];
+        }
+
+        plaquesEl.innerHTML = finalDynasties.map(d => `
+          <button type="button" class="v-text dynasty-plaque-btn ${d === currentDynasty ? "active" : ""}"
+                  onclick="selectDynasty('${escapeHtml(d)}', this)">${escapeHtml(d)}</button>
+        `).join("");
+
+        loadDynastyTopBooks(currentDynasty);
+      } catch (err) {
+        plaquesEl.innerHTML = preferredDynasties.map(d => `
+          <button type="button" class="v-text dynasty-plaque-btn ${d === currentDynasty ? "active" : ""}"
+                  onclick="selectDynasty('${d}', this)">${d}</button>
+        `).join("");
+        loadDynastyTopBooks(currentDynasty);
+      }
+    }
+
+    function selectDynasty(dynasty, btnEl) {
+      currentDynasty = dynasty;
+      document.querySelectorAll(".dynasty-plaque-btn").forEach(btn => btn.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+      loadDynastyTopBooks(dynasty);
+    }
+
+    async function loadDynastyTopBooks(dynasty) {
+      const listEl = document.getElementById("dynasty-top-list");
+      listEl.innerHTML = "<p style='color:var(--text-muted);'>正在查询【" + escapeHtml(dynasty) + "】热门前五...</p>";
+
+      try {
+        const books = await apiRequest("/books/rankings?type=shelf&dynasty=" + encodeURIComponent(dynasty) + "&limit=5");
+        if (!books || books.length === 0) {
+          listEl.innerHTML = "<p style='color:var(--text-muted);'>该朝代暂无典籍数据</p>";
+          return;
+        }
+
+        listEl.innerHTML = books.map((book, idx) => {
+          const readHref = safeHttpUrl(book.sourceUrl);
+          return `
+            <div class="dynasty-book-item">
+              <div style="min-width:0; flex:1;">
+                <div class="dynasty-book-title" onclick="openBookDetailModal(${book.id})">
+                  ${idx + 1}. 《${escapeHtml(book.title)}》
+                </div>
+                <div class="dynasty-book-sub">
+                  ${escapeHtml(book.author)} · ${book.chapterCount ?? 0}${escapeHtml(book.chapterUnit || "章")} · ${Number(book.wordCount || 0).toLocaleString()}字
+                </div>
+              </div>
+              <div style="display:flex; gap:6px; shrink:0;">
+                ${readHref ? `<a class="btn btn-sm btn-outline" href="${escapeHtml(readHref)}" target="_blank" rel="noopener noreferrer">外链</a>` : ""}
+                <button type="button" class="btn btn-sm btn-seal" onclick="addBookToBookshelf(${book.id}, this)">+ 书架</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      } catch (err) {
+        listEl.innerHTML = `<p style="color:var(--seal);">${escapeHtml(err.message)}</p>`;
+      }
+    }
+  </script>
+</body>
+</html>

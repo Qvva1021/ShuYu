@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>管理员图书管理后台 · 书屿</title>
+  <link rel="stylesheet" href="css/common.css?v=2" />
+  <script src="js/common.js?v=2"></script>
+  <style>
+    .admin-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .admin-search-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex: 1;
+      max-width: 620px;
+    }
+
+    .table-wrap {
+      margin-top: 18px;
+      overflow-x: auto;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th, td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    th {
+      background-color: var(--bg-input);
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    tr:hover td {
+      background-color: rgba(201, 151, 62, 0.08);
+    }
+
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .form-grid-2 label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    @media (max-width: 600px) {
+      .form-grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main class="main-content">
+    <div class="container" id="admin-root"></div>
+  </main>
+
+  <!-- 新增/编辑图书共用弹窗 -->
+  <div id="admin-book-modal" class="modal-mask" onclick="closeAdminBookModal()">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title" id="admin-modal-title">新增经典图书</h3>
+        <button type="button" class="modal-close" onclick="closeAdminBookModal()">×</button>
+      </div>
+      <form onsubmit="return submitAdminBook(event)">
+        <input type="hidden" id="edit-book-id" />
+        <div class="form-grid-2">
+          <div>
+            <label for="b-title">书名 *</label>
+            <input id="b-title" class="input" type="text" required />
+          </div>
+          <div>
+            <label for="b-author">作者 *</label>
+            <input id="b-author" class="input" type="text" required />
+          </div>
+          <div>
+            <label for="b-dynasty">朝代 *</label>
+            <input id="b-dynasty" class="input" type="text" placeholder="如：清 / 明 / 唐" required />
+          </div>
+          <div>
+            <label for="b-initial">拼音首字母（A-Z 或 #）</label>
+            <input id="b-initial" class="input" type="text" maxlength="1" placeholder="如：L（不填默认 #）" />
+          </div>
+          <div>
+            <label for="b-unit">章节单位</label>
+            <input id="b-unit" class="input" type="text" value="章" />
+          </div>
+          <div>
+            <label for="b-chapters">总章节数</label>
+            <input id="b-chapters" class="input" type="number" min="0" value="0" />
+          </div>
+          <div>
+            <label for="b-words">总字数</label>
+            <input id="b-words" class="input" type="number" min="0" value="0" />
+          </div>
+          <div>
+            <label for="b-country">国家/地区</label>
+            <input id="b-country" class="input" type="text" value="中国" />
+          </div>
+          <div>
+            <label for="b-site">来源库</label>
+            <input id="b-site" class="input" type="text" value="管理员录入" />
+          </div>
+          <div>
+            <label for="b-lang">语种代码</label>
+            <input id="b-lang" class="input" type="text" value="zh" />
+          </div>
+          <div style="grid-column: 1 / -1;">
+            <label for="b-url">原书公开外链 URL</label>
+            <input id="b-url" class="input" type="text" placeholder="https://..." />
+          </div>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:18px;">
+          <button type="button" class="btn btn-ghost" onclick="closeAdminBookModal()">取消</button>
+          <button type="submit" class="btn btn-primary">确认保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <footer id="site-footer"></footer>
+
+  <script>
+    let adminPage = 1;
+    let currentRecords = [];
+
+    document.addEventListener("DOMContentLoaded", () => {
+      renderHeader("admin");
+      renderFooter();
+      initAdminView();
+    });
+
+    function initAdminView() {
+      const root = document.getElementById("admin-root");
+      const user = getCurrentUser();
+
+      if (!user || user.role !== "ADMIN") {
+        root.innerHTML = `
+          <div class="card" style="max-width:520px; margin:30px auto; text-align:center; padding:36px;">
+            <h2 style="font-family:var(--font-serif); margin-top:0;">管理员后台权限提示</h2>
+            <p style="color:var(--text-muted); margin-bottom:18px;">当前未以管理员身份登录，请使用管理员账号（例如默认演示账号 <code>admin / 123456</code>）进入。</p>
+            <a href="login.html" class="btn btn-primary">前往管理员登录</a>
+          </div>
+        `;
+        return;
+      }
+
+      root.innerHTML = `
+        <section class="card">
+          <div class="section-head">
+            <h1 class="section-title">管理员图书管理台</h1>
+            <button type="button" class="btn btn-seal" onclick="openCreateBookModal()">+ 新增经典图书</button>
+          </div>
+          <form class="admin-toolbar" onsubmit="return searchAdminBooks(event)">
+            <div class="admin-search-group">
+              <input id="admin-kw" class="input" style="flex:1; min-width:180px;" type="text" placeholder="按书名或作者查找..." />
+              <input id="admin-dyn" class="input" style="width:120px;" type="text" placeholder="朝代（可选）" />
+              <button type="submit" class="btn btn-primary">查询</button>
+            </div>
+            <span id="admin-total-info" style="font-size:13px; color:var(--text-muted);"></span>
+          </form>
+        </section>
+
+        <section class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>首字母</th>
+                <th>书名</th>
+                <th>作者</th>
+                <th>朝代</th>
+                <th>章节</th>
+                <th>总字数</th>
+                <th>热度</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="admin-table-body">
+              <tr><td colspan="9">正在加载图书列表...</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <div id="admin-pagination" style="display:flex; justify-content:center; gap:12px; margin-top:18px;"></div>
+      `;
+
+      loadAdminBooks();
+    }
+
+    function searchAdminBooks(event) {
+      event.preventDefault();
+      adminPage = 1;
+      loadAdminBooks();
+      return false;
+    }
+
+    async function loadAdminBooks() {
+      const tbody = document.getElementById("admin-table-body");
+      if (!tbody) return;
+
+      const kw = (document.getElementById("admin-kw")?.value || "").trim();
+      const dyn = (document.getElementById("admin-dyn")?.value || "").trim();
+
+      const query = new URLSearchParams({
+        sortBy: "shelf",
+        order: "desc",
+        page: String(adminPage),
+        size: "10"
+      });
+      if (kw) query.set("keyword", kw);
+      if (dyn) query.set("dynasty", dyn);
+
+      try {
+        const pageData = await apiRequest("/books?" + query.toString());
+        currentRecords = pageData.records || [];
+        const total = pageData.total || 0;
+        const totalPages = Math.max(1, Math.ceil(total / 10));
+
+        document.getElementById("admin-total-info").textContent = `当前在架共 ${total.toLocaleString()} 部`;
+
+        if (currentRecords.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:26px;">暂无匹配的在架图书</td></tr>`;
+        } else {
+          tbody.innerHTML = currentRecords.map(b => `
+            <tr>
+              <td>${b.id}</td>
+              <td><span class="badge-gold">${escapeHtml(b.titleInitial || "#")}</span></td>
+              <td><strong style="cursor:pointer;" onclick="openBookDetailModal(${b.id})">${escapeHtml(b.title)}</strong></td>
+              <td>${escapeHtml(b.author)}</td>
+              <td>${escapeHtml(b.dynasty)}</td>
+              <td>${b.chapterCount ?? 0} ${escapeHtml(b.chapterUnit || "章")}</td>
+              <td>${Number(b.wordCount || 0).toLocaleString()}</td>
+              <td>${b.shelfCount ?? 0}</td>
+              <td>
+                <div style="display:flex; gap:6px;">
+                  <button type="button" class="btn btn-sm btn-outline" onclick="openEditBookModal(${b.id})">编辑</button>
+                  <button type="button" class="btn btn-sm btn-seal" onclick="offShelfBook(${b.id}, '${escapeHtml(b.title)}')">下架</button>
+                </div>
+              </td>
+            </tr>
+          `).join("");
+        }
+
+        renderPageJumpBar(document.getElementById("admin-pagination"), adminPage, totalPages, (targetPage) => {
+          adminPage = targetPage;
+          loadAdminBooks();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="9" style="color:var(--seal);">${escapeHtml(err.message)}</td></tr>`;
+      }
+    }
+
+    function openCreateBookModal() {
+      document.getElementById("admin-modal-title").textContent = "新增经典图书";
+      document.getElementById("edit-book-id").value = "";
+      document.getElementById("b-title").value = "";
+      document.getElementById("b-author").value = "";
+      document.getElementById("b-dynasty").value = "";
+      document.getElementById("b-initial").value = "";
+      document.getElementById("b-unit").value = "章";
+      document.getElementById("b-chapters").value = "0";
+      document.getElementById("b-words").value = "0";
+      document.getElementById("b-country").value = "中国";
+      document.getElementById("b-site").value = "管理员录入";
+      document.getElementById("b-lang").value = "zh";
+      document.getElementById("b-url").value = "";
+      document.getElementById("admin-book-modal").classList.add("open");
+    }
+
+    function openEditBookModal(bookId) {
+      const book = currentRecords.find(item => item.id === bookId);
+      if (!book) return;
+
+      document.getElementById("admin-modal-title").textContent = "编辑图书信息（ID: " + book.id + "）";
+      document.getElementById("edit-book-id").value = String(book.id);
+      document.getElementById("b-title").value = book.title || "";
+      document.getElementById("b-author").value = book.author || "";
+      document.getElementById("b-dynasty").value = book.dynasty || "";
+      document.getElementById("b-initial").value = book.titleInitial || "";
+      document.getElementById("b-unit").value = book.chapterUnit || "章";
+      document.getElementById("b-chapters").value = String(book.chapterCount ?? 0);
+      document.getElementById("b-words").value = String(book.wordCount ?? 0);
+      document.getElementById("b-country").value = book.country || "中国";
+      document.getElementById("b-site").value = book.sourceSite || "";
+      document.getElementById("b-lang").value = book.language || "zh";
+      document.getElementById("b-url").value = book.sourceUrl || "";
+      document.getElementById("admin-book-modal").classList.add("open");
+    }
+
+    function closeAdminBookModal() {
+      document.getElementById("admin-book-modal").classList.remove("open");
+    }
+
+    async function submitAdminBook(event) {
+      event.preventDefault();
+      const id = document.getElementById("edit-book-id").value;
+      const payload = {
+        title: document.getElementById("b-title").value.trim(),
+        author: document.getElementById("b-author").value.trim(),
+        dynasty: document.getElementById("b-dynasty").value.trim(),
+        titleInitial: document.getElementById("b-initial").value.trim(),
+        chapterUnit: document.getElementById("b-unit").value.trim(),
+        chapterCount: parseInt(document.getElementById("b-chapters").value || "0", 10),
+        wordCount: parseInt(document.getElementById("b-words").value || "0", 10),
+        country: document.getElementById("b-country").value.trim(),
+        sourceSite: document.getElementById("b-site").value.trim(),
+        language: document.getElementById("b-lang").value.trim(),
+        sourceUrl: document.getElementById("b-url").value.trim()
+      };
+
+      try {
+        if (id) {
+          await apiRequest("/admin/books/" + id, {
+            method: "PUT",
+            body: JSON.stringify(payload)
+          });
+          showToast("图书信息已更新");
+        } else {
+          await apiRequest("/admin/books", {
+            method: "POST",
+            body: JSON.stringify(payload)
+          });
+          showToast("新图书已录入上架");
+        }
+        closeAdminBookModal();
+        loadAdminBooks();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+      return false;
+    }
+
+    async function offShelfBook(bookId, title) {
+      if (!confirm("确定要下架《" + title + "》吗？（下架后前台将不再展示该书）")) {
+        return;
+      }
+
+      try {
+        await apiRequest("/admin/books/" + bookId, { method: "DELETE" });
+        showToast("《" + title + "》已下架");
+        loadAdminBooks();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+  </script>
+</body>
+</html>

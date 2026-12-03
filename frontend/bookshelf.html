@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>我的书架 · 书屿</title>
+  <link rel="stylesheet" href="css/common.css?v=2" />
+  <script src="js/common.js?v=2"></script>
+  <style>
+    .shelf-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .shelf-tab-btn {
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-input);
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .shelf-tab-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .shelf-tab-btn.active {
+      background-color: var(--primary);
+      color: var(--primary-text);
+      border-color: var(--primary);
+    }
+
+    .shelf-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+
+    .shelf-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--gold);
+      border-radius: 10px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: opacity 0.2s ease;
+    }
+
+    .shelf-card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .shelf-card-head h3 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .shelf-card-head h3:hover {
+      color: var(--primary);
+      text-decoration: underline;
+    }
+
+    .progress-wrap {
+      background-color: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background-color: var(--border);
+      overflow: hidden;
+      margin: 8px 0 6px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--primary) 0%, var(--gold) 100%);
+      transition: width 0.3s ease;
+    }
+
+    .progress-editor {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .progress-editor .select {
+      width: 108px;
+      padding: 6px 8px;
+      cursor: pointer;
+    }
+
+    .progress-editor .input {
+      width: 92px;
+      padding: 6px 8px;
+    }
+
+    .editor-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 840px) {
+      .shelf-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main class="main-content">
+    <div class="container">
+      <section class="card">
+        <div class="section-head">
+          <h1 class="section-title">个人书架与阅读进度</h1>
+          <a href="search.html" class="more-link">+ 去书库挑几本新书 →</a>
+        </div>
+
+        <div id="shelf-tabs" class="shelf-tabs">
+          <button type="button" class="shelf-tab-btn active" data-status="" onclick="filterShelf('', this)">全部藏书</button>
+          <button type="button" class="shelf-tab-btn" data-status="WANT" onclick="filterShelf('WANT', this)">📌 想读</button>
+          <button type="button" class="shelf-tab-btn" data-status="READING" onclick="filterShelf('READING', this)">📖 在读</button>
+          <button type="button" class="shelf-tab-btn" data-status="FINISHED" onclick="filterShelf('FINISHED', this)">✅ 已读</button>
+        </div>
+      </section>
+
+      <section id="shelf-container" class="shelf-grid"></section>
+    </div>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script>
+    const STATUS_LABELS = {
+      WANT: "想读",
+      READING: "在读",
+      FINISHED: "已读"
+    };
+
+    let currentStatusFilter = "";
+    let currentItemsMap = {}; // 记录当前书架项（按 bookId 索引），方便提示书名且避免引号转义问题
+
+    document.addEventListener("DOMContentLoaded", () => {
+      renderHeader("bookshelf");
+      renderFooter();
+      loadMyShelf();
+    });
+
+    function filterShelf(status, btnEl) {
+      currentStatusFilter = status;
+      document.querySelectorAll(".shelf-tab-btn").forEach(btn => btn.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+      loadMyShelf();
+    }
+
+    /**
+     * 刷新顶部 4 个分类按钮上的实时藏书数量（方便切换状态后一眼看到转移去向）。
+     */
+    function updateTabCounts(allItems) {
+      const counts = { "": allItems.length, WANT: 0, READING: 0, FINISHED: 0 };
+      allItems.forEach(item => {
+        if (counts[item.readStatus] !== undefined) {
+          counts[item.readStatus]++;
+        }
+      });
+
+      const baseText = {
+        "": "全部藏书",
+        "WANT": "📌 想读",
+        "READING": "📖 在读",
+        "FINISHED": "✅ 已读"
+      };
+
+      document.querySelectorAll(".shelf-tab-btn").forEach(btn => {
+        const key = btn.dataset.status ?? "";
+        btn.textContent = `${baseText[key]}（${counts[key] ?? 0}）`;
+      });
+    }
+
+    async function loadMyShelf() {
+      const container = document.getElementById("shelf-container");
+      const user = getCurrentUser();
+
+      if (!user) {
+        container.innerHTML = `
+          <div class="card" style="grid-column:1/-1; text-align:center; padding:42px;">
+            <h3 style="font-family:var(--font-serif); margin-top:0;">请先登录书屿账号</h3>
+            <p style="color:var(--text-muted); margin-bottom:18px;">登录后即可记录你收藏的经典书目、切换想读/在读/已读状态并追踪章节阅读进度。</p>
+            <a class="btn btn-primary" href="login.html?redirect=${encodeURIComponent(window.location.href)}">前往登录 / 注册</a>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = "<div class='card' style='grid-column:1/-1;'>正在读取你的书架记录...</div>";
+
+      try {
+        // 先获取全量书架用于更新各标签实时数量；如有状态筛选则调筛选接口保证严格走后端过滤
+        const allItems = (await apiRequest("/bookshelf?userId=" + encodeURIComponent(user.id))) || [];
+        updateTabCounts(allItems);
+
+        let items = allItems;
+        if (currentStatusFilter) {
+          const query = new URLSearchParams({
+            userId: String(user.id),
+            readStatus: currentStatusFilter
+          });
+          items = (await apiRequest("/bookshelf?" + query.toString())) || [];
+        }
+
+        if (items.length === 0) {
+          const emptyLabel = currentStatusFilter ? `「${STATUS_LABELS[currentStatusFilter]}」` : "当前";
+          container.innerHTML = `
+            <div class="card" style="grid-column:1/-1; text-align:center; padding:42px;">
+              <p style="font-size:16px; color:var(--text-muted); margin-bottom:16px;">${emptyLabel}分类下还没有藏书</p>
+              <a class="btn btn-primary" href="search.html">去典籍检索页逛逛</a>
+            </div>
+          `;
+          return;
+        }
+
+        currentItemsMap = {};
+        items.forEach(item => { currentItemsMap[item.bookId] = item; });
+
+        container.innerHTML = items.map(item => {
+          const pct = Number(item.progressPercent || 0).toFixed(2);
+          const totalChapters = item.chapterCount || 0;
+          const unit = escapeHtml(item.chapterUnit || "章");
+          const readHref = safeHttpUrl(item.sourceUrl);
+          const statusLabel = STATUS_LABELS[item.readStatus] || item.readStatus;
+
+          return `
+            <article class="shelf-card" id="shelf-card-${item.bookId}">
+              <div class="shelf-card-head">
+                <div>
+                  <h3 onclick="openBookDetailModal(${item.bookId})">《${escapeHtml(item.title)}》</h3>
+                  <div style="font-size:13px; color:var(--text-muted); margin-top:4px;">
+                    ${escapeHtml(item.author)} · <span class="badge-gold">${escapeHtml(item.dynasty)}</span>
+                  </div>
+                </div>
+                <span class="badge-seal">${escapeHtml(statusLabel)}</span>
+              </div>
+
+              <div class="progress-wrap">
+                <div style="display:flex; justify-content:space-between; font-size:13px;">
+                  <span>已读 <strong>${item.currentChapter ?? 0}</strong> / 共 ${totalChapters} ${unit}</span>
+                  <strong style="color:var(--primary);">${pct}%</strong>
+                </div>
+                <div class="progress-bar-bg">
+                  <div class="progress-bar-fill" style="width:${Math.min(100, Math.max(0, Number(pct)))}%;"></div>
+                </div>
+                ${totalChapters === 0 ? `<div class="editor-hint">提示：本书总章节标注为 0，切为“已读”时进度计为 100%</div>` : ""}
+              </div>
+
+              <div class="progress-editor">
+                <!-- 下拉框切换状态时自动保存，同时保留当前已读章节进度 -->
+                <select id="status-${item.bookId}" class="select"
+                        title="切换想读/在读/已读状态（自动保存并保留章节进度）"
+                        onchange="saveProgress(${item.bookId}, true)">
+                  <option value="WANT" ${item.readStatus === "WANT" ? "selected" : ""}>想读</option>
+                  <option value="READING" ${item.readStatus === "READING" ? "selected" : ""}>在读</option>
+                  <option value="FINISHED" ${item.readStatus === "FINISHED" ? "selected" : ""}>已读</option>
+                </select>
+                <input id="chapter-${item.bookId}" class="input" type="number" min="0"
+                       ${totalChapters > 0 ? `max="${totalChapters}"` : ""}
+                       value="${item.currentChapter ?? 0}"
+                       onkeydown="if(event.key==='Enter'){ event.preventDefault(); saveProgress(${item.bookId}, false); }"
+                       title="输入当前已读章节数后按回车或点击保存章节" />
+                <span style="font-size:13px; color:var(--text-muted);">${unit}</span>
+                <button type="button" class="btn btn-sm btn-primary"
+                        onclick="saveProgress(${item.bookId}, false)">保存章节</button>
+              </div>
+              <div class="editor-hint">切换状态将立即生效并保留当前章节进度；修改章节后点击“保存章节”或按回车。</div>
+
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding-top:6px; border-top:1px dashed var(--border);">
+                ${readHref ? `<a class="btn btn-sm btn-outline" href="${escapeHtml(readHref)}" target="_blank" rel="noopener noreferrer">前往原站阅读 ↗</a>` : "<span></span>"}
+                <button type="button" class="btn btn-sm btn-ghost" style="color:var(--seal);" onclick="removeBook(${item.bookId})">移出书架</button>
+              </div>
+            </article>
+          `;
+        }).join("");
+      } catch (err) {
+        container.innerHTML = `<div class="card" style="grid-column:1/-1; color:var(--seal);">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    /**
+     * 保存阅读状态与章节进度。
+     * @param {number} bookId 图书 ID
+     * @param {boolean} isStatusChange true 表示下拉框切换触发，false 表示点击“保存章节”触发
+     */
+    async function saveProgress(bookId, isStatusChange) {
+      const user = getCurrentUser();
+      if (!user) return;
+
+      const title = currentItemsMap[bookId]?.title || "该图书";
+      const selectEl = document.getElementById("status-" + bookId);
+      const chapterEl = document.getElementById("chapter-" + bookId);
+      const readStatus = selectEl.value;
+      const chapterVal = parseInt(chapterEl.value || "0", 10);
+      const safeChapter = isNaN(chapterVal) ? 0 : chapterVal;
+
+      // 保存过程中短暂禁用控件，防止连点重复请求
+      selectEl.disabled = true;
+
+      try {
+        const updated = await apiRequest("/bookshelf/" + bookId, {
+          method: "PUT",
+          body: JSON.stringify({
+            userId: user.id,
+            readStatus: readStatus,
+            currentChapter: safeChapter
+          })
+        });
+
+        const statusName = STATUS_LABELS[updated.readStatus] || updated.readStatus;
+        const pctText = Number(updated.progressPercent || 0).toFixed(2) + "%";
+        if (isStatusChange) {
+          showToast(`已将《${title}》移入「${statusName}」（已保留 ${updated.currentChapter} ${updated.chapterUnit || "章"} · ${pctText}）`);
+        } else {
+          showToast(`已保存《${title}》进度：${updated.currentChapter} ${updated.chapterUnit || "章"}（${pctText}）`);
+        }
+
+        await loadMyShelf();
+      } catch (err) {
+        showToast(err.message, true);
+        selectEl.disabled = false;
+      }
+    }
+
+    async function removeBook(bookId) {
+      const user = getCurrentUser();
+      if (!user) return;
+      const title = currentItemsMap[bookId]?.title || "该图书";
+      if (!confirm("确定要将《" + title + "》移出个人书架吗？")) {
+        return;
+      }
+
+      try {
+        await apiRequest("/bookshelf/" + bookId + "?userId=" + encodeURIComponent(user.id), {
+          method: "DELETE"
+        });
+        showToast("已从书架移除");
+        loadMyShelf();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+  </script>
+</body>
+</html>

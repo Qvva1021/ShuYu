@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>多维排行榜 · 书屿</title>
+  <link rel="stylesheet" href="css/common.css?v=2" />
+  <script src="js/common.js?v=2"></script>
+  <style>
+    .rank-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .rank-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .rank-tab-btn {
+      padding: 9px 18px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-input);
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .rank-tab-btn.active {
+      background-color: var(--primary);
+      color: var(--primary-text);
+      border-color: var(--primary);
+    }
+
+    .rank-filter-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .rank-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .rank-item {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 14px 18px;
+      border-radius: 10px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      flex-wrap: wrap;
+    }
+
+    .rank-num {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-serif);
+      font-size: 18px;
+      font-weight: 800;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .rank-num.top-1 {
+      background-color: var(--seal);
+      color: #F7F2E7;
+      border-color: var(--gold);
+    }
+
+    .rank-num.top-2 {
+      background-color: var(--primary);
+      color: var(--primary-text);
+      border-color: var(--gold);
+    }
+
+    .rank-num.top-3 {
+      background-color: var(--gold-bg);
+      color: var(--gold-text);
+      border-color: var(--gold);
+    }
+
+    .rank-info {
+      flex: 1;
+      min-width: 240px;
+    }
+
+    .rank-info h3 {
+      margin: 0 0 4px;
+      font-family: var(--font-serif);
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .rank-info h3:hover {
+      color: var(--primary);
+      text-decoration: underline;
+    }
+
+    .rank-meta {
+      font-size: 13px;
+      color: var(--text-muted);
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .rank-highlight {
+      min-width: 120px;
+      text-align: right;
+      font-weight: 700;
+      color: var(--primary);
+      font-size: 15px;
+    }
+
+    .rank-pagination {
+      margin-top: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .page-num-btn {
+      min-width: 34px;
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-input);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+
+    .page-num-btn:hover:not(:disabled):not(.active) {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .page-num-btn.active {
+      background-color: var(--primary);
+      color: var(--primary-text);
+      border-color: var(--primary);
+    }
+
+    .page-num-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main class="main-content">
+    <div class="container">
+      <section class="card">
+        <div class="section-head">
+          <h1 class="section-title">书屿典籍排行榜</h1>
+          <span id="ranking-summary-tip" style="font-size:13px; color:var(--text-muted);">三大维度榜单一键切换，支持按朝代过滤与分页浏览</span>
+        </div>
+
+        <div class="rank-controls">
+          <div class="rank-tabs">
+            <button type="button" class="rank-tab-btn active" data-type="shelf" onclick="switchRankType('shelf', this)">🔥 书架热度榜</button>
+            <button type="button" class="rank-tab-btn" data-type="words" onclick="switchRankType('words', this)">📜 浩瀚字数榜</button>
+            <button type="button" class="rank-tab-btn" data-type="chapters" onclick="switchRankType('chapters', this)">📚 长卷章节榜</button>
+          </div>
+
+          <div class="rank-filter-right">
+            <select id="rank-dynasty" class="select" style="width:150px;" onchange="loadRankings()">
+              <option value="">全部朝代</option>
+            </select>
+            <select id="rank-limit" class="select" style="width:110px;" onchange="loadRankings()">
+              <option value="10">前 10 名</option>
+              <option value="20">前 20 名</option>
+              <option value="50" selected>前 50 名</option>
+            </select>
+            <select id="rank-page-size" class="select" style="width:118px;" onchange="changePageSize()">
+              <option value="10" selected>每页 10 条</option>
+              <option value="5">每页 5 条</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section id="ranking-list" class="rank-list"></section>
+      <div id="ranking-pagination" class="rank-pagination"></div>
+    </div>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script>
+    const CN_TOP3 = ["壹", "贰", "叁"];
+    let currentType = "shelf";
+    let allRankedBooks = []; // 保存后端查出来的榜单列表，前端按页切分显示
+    let currentPage = 1;
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      renderHeader("ranking");
+      renderFooter();
+      await loadDynastyFilter();
+      loadRankings();
+    });
+
+    async function loadDynastyFilter() {
+      const selectEl = document.getElementById("rank-dynasty");
+      try {
+        const stats = await apiRequest("/books/dynasties");
+        (stats || []).forEach(item => {
+          const opt = document.createElement("option");
+          opt.value = item.dynasty;
+          opt.textContent = item.dynasty + "（" + item.bookCount + "）";
+          selectEl.appendChild(opt);
+        });
+      } catch (e) {
+        // 忽略筛选加载异常
+      }
+    }
+
+    function switchRankType(type, btnEl) {
+      currentType = type;
+      document.querySelectorAll(".rank-tab-btn").forEach(btn => btn.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+      loadRankings();
+    }
+
+    function changePageSize() {
+      currentPage = 1;
+      renderRankingPage();
+    }
+
+    async function loadRankings() {
+      const listEl = document.getElementById("ranking-list");
+      const pagerEl = document.getElementById("ranking-pagination");
+      listEl.innerHTML = "<div class='card'>正在加载榜单数据...</div>";
+      pagerEl.innerHTML = "";
+
+      const dynasty = document.getElementById("rank-dynasty").value;
+      const limit = document.getElementById("rank-limit").value;
+      const query = new URLSearchParams({ type: currentType, limit });
+      if (dynasty) query.set("dynasty", dynasty);
+
+      try {
+        allRankedBooks = (await apiRequest("/books/rankings?" + query.toString())) || [];
+        currentPage = 1;
+        renderRankingPage();
+      } catch (err) {
+        listEl.innerHTML = `<div class="card" style="color:var(--seal);">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function renderRankingPage() {
+      const listEl = document.getElementById("ranking-list");
+      const pagerEl = document.getElementById("ranking-pagination");
+      const tipEl = document.getElementById("ranking-summary-tip");
+
+      if (!allRankedBooks || allRankedBooks.length === 0) {
+        listEl.innerHTML = "<div class='card'>该条件下暂无榜单数据</div>";
+        pagerEl.innerHTML = "";
+        tipEl.textContent = "共 0 条结果";
+        return;
+      }
+
+      const pageSize = parseInt(document.getElementById("rank-page-size").value || "10", 10);
+      const totalPages = Math.max(1, Math.ceil(allRankedBooks.length / pageSize));
+      currentPage = Math.min(Math.max(1, currentPage), totalPages);
+
+      const startIdx = (currentPage - 1) * pageSize;
+      const pageBooks = allRankedBooks.slice(startIdx, startIdx + pageSize);
+
+      tipEl.textContent = `共 ${allRankedBooks.length} 部上榜典籍 · 第 ${currentPage} / ${totalPages} 页`;
+
+      listEl.innerHTML = pageBooks.map((book, idx) => {
+        const rankNo = startIdx + idx + 1; // 保持跨页连续排名（1~50）
+        const badgeText = rankNo <= 3 ? CN_TOP3[rankNo - 1] : String(rankNo);
+        const topClass = rankNo <= 3 ? ("top-" + rankNo) : "";
+        const readHref = safeHttpUrl(book.sourceUrl);
+
+        let metricText = "";
+        if (currentType === "words") {
+          metricText = Number(book.wordCount || 0).toLocaleString() + " 字";
+        } else if (currentType === "chapters") {
+          metricText = (book.chapterCount ?? 0) + " " + escapeHtml(book.chapterUnit || "章");
+        } else {
+          metricText = (book.shelfCount ?? 0) + " 人在读/收藏";
+        }
+
+        return `
+          <article class="rank-item">
+            <div class="rank-num ${topClass}">${badgeText}</div>
+            <div class="rank-info">
+              <h3 onclick="openBookDetailModal(${book.id})">
+                《${escapeHtml(book.title)}》
+                <span class="badge-gold" style="margin-left:6px;">${escapeHtml(book.dynasty)}</span>
+              </h3>
+              <div class="rank-meta">
+                <span>作者：${escapeHtml(book.author)}</span>
+                <span>体例：${book.chapterCount ?? 0}${escapeHtml(book.chapterUnit || "章")}</span>
+                <span>总字数：${Number(book.wordCount || 0).toLocaleString()}</span>
+                <span>来源：${escapeHtml(book.sourceSite || "-")}</span>
+              </div>
+            </div>
+            <div class="rank-highlight">${metricText}</div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm btn-ghost" onclick="openBookDetailModal(${book.id})">详情</button>
+              ${readHref ? `<a class="btn btn-sm btn-outline" href="${escapeHtml(readHref)}" target="_blank" rel="noopener noreferrer">阅读 ↗</a>` : ""}
+              <button type="button" class="btn btn-sm btn-seal" onclick="addBookToBookshelf(${book.id}, this)">+ 书架</button>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      // 渲染页码分页条（前50名按每页5条恰好展示 1~10 页）
+      if (totalPages <= 1) {
+        pagerEl.innerHTML = "";
+        return;
+      }
+
+      let pageBtns = `<button type="button" class="page-num-btn" ${currentPage <= 1 ? "disabled" : ""} onclick="goRankPage(${currentPage - 1})">← 上一页</button>`;
+      for (let p = 1; p <= totalPages; p++) {
+        pageBtns += `<button type="button" class="page-num-btn ${p === currentPage ? "active" : ""}" onclick="goRankPage(${p})">${p}</button>`;
+      }
+      pageBtns += `<button type="button" class="page-num-btn" ${currentPage >= totalPages ? "disabled" : ""} onclick="goRankPage(${currentPage + 1})">下一页 →</button>`;
+      pagerEl.innerHTML = pageBtns;
+    }
+
+    function goRankPage(page) {
+      currentPage = page;
+      renderRankingPage();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  </script>
+</body>
+</html>

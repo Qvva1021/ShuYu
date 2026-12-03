@@ -1,0 +1,571 @@
+/* ==========================================================================
+   「书屿」全站公共样式表（方案 B：敦煌藻井 × 赭石泥金 / 莫高夜游双主题）
+   设计原则：
+   1. 用 CSS 变量统一管理日间、夜间两套配色，切换时只需改变 html[data-theme="dark"]
+   2. 棕黄（素麻宣纸、檀木、赭石、泥金）占主视觉，银朱红仅用于印章和关键动作点缀
+   ========================================================================== */
+
+/* ---------- 1. 日间模式变量（默认：素麻宣纸 + 赭石泥金） ---------- */
+:root {
+  --bg-page: #F7F2E7;          /* 页面主底色：素麻宣纸 */
+  --bg-card: #EFE7D6;          /* 模块卡片底色：古玉米白 */
+  --bg-input: #FDFBF7;         /* 输入框/表单底色：暖象牙 */
+  --bg-nav: #4A3123;           /* 顶栏檀木深棕 */
+  --text-nav: #F7F2E7;         /* 顶栏文字 */
+  --text-main: #2D241E;        /* 正文浓墨棕 */
+  --text-muted: #6E5D50;       /* 次要说明文字 */
+  --primary: #8F4B2B;          /* 主色调：赤棕赭石 */
+  --primary-hover: #763B20;    /* 主按钮悬停加深 */
+  --primary-text: #F7F2E7;     /* 主按钮文字 */
+  --seal: #B83B2A;             /* 点睛印章红：银朱 */
+  --seal-hover: #9B2E20;       /* 印章按钮悬停 */
+  --gold: #C9973E;             /* 泥金边框/高亮 */
+  --gold-bg: #E8D7B2;          /* 泥金浅底标签 */
+  --gold-text: #634310;        /* 泥金标签文字 */
+  --border: #D7C8AE;           /* 古铜浅边框 */
+  --shadow: 0 6px 20px rgba(74, 49, 35, 0.08);
+  --drawer-bg: rgba(253, 251, 247, 0.95);
+  --font-serif: "STKaiti", "KaiTi", "FangSong", "Songti SC", "Noto Serif SC", Georgia, serif;
+  --font-sans: "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+/* ---------- 2. 夜间模式变量（莫高夜游：沉香黑茶 + 赤金赭石） ---------- */
+html[data-theme="dark"] {
+  --bg-page: #191411;
+  --bg-card: #261F1B;
+  --bg-input: #201915;
+  --bg-nav: #120E0C;
+  --text-nav: #EBE2D0;
+  --text-main: #EBE2D0;
+  --text-muted: #A99787;
+  --primary: #C2764D;
+  --primary-hover: #D4885F;
+  --primary-text: #191411;
+  --seal: #C94A38;
+  --seal-hover: #DF5A47;
+  --gold: #DFB15B;
+  --gold-bg: #382C1D;
+  --gold-text: #EBC87E;
+  --border: #3E322A;
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+  --drawer-bg: rgba(38, 31, 27, 0.96);
+}
+
+/* ---------- 3. 基础重置与全局排版 ---------- */
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth; /* 点击右侧快速导航时平滑滚动 */
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-sans);
+  color: var(--text-main);
+  background-color: var(--bg-page);
+  /* 极淡宣纸纹理微渐变，保持干净护眼 */
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(201, 151, 62, 0.07) 0%, transparent 45%),
+    radial-gradient(circle at 88% 82%, rgba(143, 75, 43, 0.06) 0%, transparent 45%);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.6;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+}
+
+.container {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.main-content {
+  flex: 1;
+  padding: 24px 0 40px;
+}
+
+/* 竖排文字公共类（用于首页轮播左侧古诗、竖版线装书封面和朝代牌匾） */
+.v-text {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+}
+
+/* ---------- 4. 顶部加厚檀木导航栏 ---------- */
+.site-header {
+  background-color: var(--bg-nav);
+  color: var(--text-nav);
+  border-bottom: 2px solid var(--gold);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.16);
+}
+
+.header-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 12px 20px; /* 加厚顶栏上下留白，更显端庄稳重 */
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+/* 左上角艺术 Logo + 放大加粗「书屿」 */
+.brand-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.brand-logo {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+}
+
+.brand-text-wrap {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.brand-title-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.brand-name {
+  font-family: var(--font-serif);
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 5px;
+  color: #F7F2E7;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+.brand-seal {
+  display: inline-block;
+  padding: 1px 5px;
+  font-family: var(--font-serif);
+  font-size: 12px;
+  font-weight: 700;
+  background-color: var(--seal);
+  color: #F7F2E7;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+
+.brand-sub {
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: #DFB15B;
+  margin-top: 2px;
+}
+
+/* 导航中间紧凑搜索栏（非首页时方便随时搜索） */
+.header-mini-search {
+  display: flex;
+  align-items: center;
+  background: rgba(247, 242, 231, 0.12);
+  border: 1px solid rgba(223, 177, 91, 0.45);
+  border-radius: 6px;
+  overflow: hidden;
+  min-width: 170px;
+}
+
+.header-mini-search input {
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #F7F2E7;
+  padding: 6px 10px;
+  font-size: 13px;
+  width: 135px;
+}
+
+.header-mini-search input::placeholder {
+  color: rgba(247, 242, 231, 0.6);
+}
+
+.header-mini-search button {
+  border: none;
+  background: var(--primary);
+  color: var(--primary-text);
+  padding: 6px 11px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* 右侧导航菜单 */
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.nav-item {
+  padding: 5px 9px;
+  border-radius: 6px;
+  font-size: 13.5px;
+  color: rgba(247, 242, 231, 0.88);
+  transition: all 0.2s;
+  border: 1px solid transparent;
+}
+
+.nav-item:hover {
+  color: #DFB15B;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.nav-item.active {
+  color: #DFB15B;
+  border-color: rgba(223, 177, 91, 0.55);
+  background: rgba(201, 151, 62, 0.15);
+  font-weight: 600;
+}
+
+.nav-user-badge {
+  font-size: 13px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: rgba(201, 151, 62, 0.18);
+  border: 1px solid rgba(223, 177, 91, 0.4);
+  color: #F7F2E7;
+}
+
+.nav-btn {
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+  border: 1px solid var(--gold);
+  background: transparent;
+  color: #DFB15B;
+  transition: all 0.2s;
+}
+
+.nav-btn:hover {
+  background: var(--gold);
+  color: #2D241E;
+}
+
+.theme-toggle-btn {
+  padding: 6px 11px;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+  border: 1px solid rgba(223, 177, 91, 0.45);
+  background: rgba(255, 255, 255, 0.08);
+  color: #F7F2E7;
+}
+
+.theme-toggle-btn:hover {
+  border-color: var(--gold);
+}
+
+/* ---------- 5. 通用按钮、标签与卡片 ---------- */
+.card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px;
+  box-shadow: var(--shadow);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.2s;
+}
+
+.btn-sm {
+  padding: 5px 11px;
+  font-size: 13px;
+}
+
+.btn-primary {
+  background-color: var(--primary);
+  color: var(--primary-text);
+}
+
+.btn-primary:hover {
+  background-color: var(--primary-hover);
+}
+
+.btn-seal {
+  background-color: var(--seal);
+  color: #F7F2E7;
+}
+
+.btn-seal:hover {
+  background-color: var(--seal-hover);
+}
+
+.btn-outline {
+  background-color: var(--bg-input);
+  color: var(--primary);
+  border-color: var(--primary);
+}
+
+.btn-outline:hover {
+  background-color: var(--primary);
+  color: var(--primary-text);
+}
+
+.btn-ghost {
+  background-color: var(--bg-input);
+  color: var(--text-main);
+  border-color: var(--border);
+}
+
+.btn-ghost:hover {
+  border-color: var(--gold);
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.badge-gold {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  background-color: var(--gold-bg);
+  color: var(--gold-text);
+  border: 1px solid rgba(201, 151, 62, 0.35);
+}
+
+.badge-seal {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  background-color: var(--seal);
+  color: #F7F2E7;
+}
+
+/* 通用表单输入框 */
+.input, .select {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background-color: var(--bg-input);
+  color: var(--text-main);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.input:focus, .select:focus {
+  border-color: var(--primary);
+}
+
+/* 板块标题行 */
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.section-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.section-title::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 18px;
+  background-color: var(--seal);
+  border-radius: 2px;
+}
+
+.more-link {
+  font-size: 13px;
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.more-link:hover {
+  text-decoration: underline;
+}
+
+/* ---------- 6. 图书详情弹窗 ---------- */
+.modal-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(18, 14, 12, 0.62);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 300;
+}
+
+.modal-mask.open {
+  display: flex;
+}
+
+.modal-box {
+  width: 100%;
+  max-width: 580px;
+  background-color: var(--bg-card);
+  color: var(--text-main);
+  border: 1px solid var(--gold);
+  border-radius: 10px;
+  padding: 22px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.38);
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 20px;
+}
+
+.modal-close {
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text-main);
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+  font-size: 14px;
+  background: var(--bg-input);
+  padding: 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
+.meta-item span {
+  color: var(--text-muted);
+  margin-right: 6px;
+}
+
+/* ---------- 7. 浮动提示条 Toast ---------- */
+.toast-msg {
+  position: fixed;
+  top: 84px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-10px);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  text-align: center;
+  padding: 10px 20px;
+  border-radius: 8px;
+  background-color: var(--bg-nav);
+  color: #F7F2E7;
+  border: 1px solid var(--gold);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  font-size: 14px;
+  z-index: 400;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.25s ease;
+}
+
+.toast-msg.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.toast-msg.error {
+  background-color: var(--seal);
+  border-color: #F7F2E7;
+}
+
+/* ---------- 8. 页脚数据源合规致谢 ---------- */
+.site-footer {
+  background-color: var(--bg-card);
+  border-top: 1px solid var(--border);
+  padding: 20px 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.footer-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: center;
+}
+
+.footer-inner a {
+  color: var(--primary);
+  text-decoration: underline;
+}
+
+/* ---------- 9. 移动端与小屏适配 ---------- */
+@media (max-width: 768px) {
+  .header-mini-search {
+    display: none;
+  }
+  .meta-grid {
+    grid-template-columns: 1fr;
+  }
+}

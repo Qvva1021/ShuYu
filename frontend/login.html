@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>登录与注册 · 书屿</title>
+  <link rel="stylesheet" href="css/common.css?v=2" />
+  <script src="js/common.js?v=2"></script>
+  <style>
+    .auth-wrapper {
+      max-width: 460px;
+      margin: 24px auto;
+    }
+
+    .auth-card {
+      border-top: 4px solid var(--seal);
+    }
+
+    .auth-mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .auth-tab {
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-input);
+      color: var(--text-main);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .auth-tab.active {
+      background-color: var(--primary);
+      color: var(--primary-text);
+      border-color: var(--primary);
+    }
+
+    .role-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .role-option {
+      padding: 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-input);
+      color: var(--text-main);
+      text-align: center;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .role-option.active {
+      background-color: var(--gold-bg);
+      color: var(--gold-text);
+      border-color: var(--gold);
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .demo-tip-box {
+      margin-top: 18px;
+      padding: 12px;
+      border-radius: 8px;
+      background-color: var(--bg-input);
+      border: 1px dashed var(--gold);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main class="main-content">
+    <div class="container">
+      <div class="auth-wrapper">
+        <section class="card auth-card">
+          <div style="text-align:center; margin-bottom:16px;">
+            <h1 style="font-family:var(--font-serif); margin:0 0 4px; font-size:24px;">入阁鉴书 · 账号通行</h1>
+            <p style="margin:0; font-size:13px; color:var(--text-muted);">普通读者可管理个人书架进度；管理员登录后直达后台</p>
+          </div>
+
+          <div class="auth-mode-tabs">
+            <button type="button" id="tab-btn-login" class="auth-tab active" onclick="switchAuthTab('login')">账号登录</button>
+            <button type="button" id="tab-btn-register" class="auth-tab" onclick="switchAuthTab('register')">新读者注册</button>
+          </div>
+
+          <!-- 登录表单 -->
+          <form id="login-form" onsubmit="return submitLogin(event)">
+            <div class="form-group">
+              <label>选择登录身份</label>
+              <div class="role-switch">
+                <button type="button" id="role-user-btn" class="role-option active" onclick="selectLoginRole('USER')">📖 普通读者</button>
+                <button type="button" id="role-admin-btn" class="role-option" onclick="selectLoginRole('ADMIN')">🏛 管理员</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="login-username">账号</label>
+              <input id="login-username" class="input" type="text" placeholder="请输入用户名（如 reader 或 admin）" required />
+            </div>
+
+            <div class="form-group">
+              <label for="login-password">密码</label>
+              <input id="login-password" class="input" type="password" placeholder="请输入密码" required />
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%; padding:11px;">立即登录</button>
+
+            <div class="demo-tip-box">
+              <div style="font-weight:600; margin-bottom:8px;">测试演示账号快捷填入：</div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm btn-outline" onclick="fillDemo('reader', '123456', 'USER')">读者：reader / 123456</button>
+                <button type="button" class="btn btn-sm btn-seal" onclick="fillDemo('admin', '123456', 'ADMIN')">管理员：admin / 123456</button>
+              </div>
+            </div>
+          </form>
+
+          <!-- 注册表单 -->
+          <form id="register-form" style="display:none;" onsubmit="return submitRegister(event)">
+            <div class="form-group">
+              <label for="reg-username">用户名（登录凭证，唯一）</label>
+              <input id="reg-username" class="input" type="text" placeholder="如：shuyou01" required />
+            </div>
+
+            <div class="form-group">
+              <label for="reg-nickname">读者雅号 / 昵称（可选）</label>
+              <input id="reg-nickname" class="input" type="text" placeholder="不填则默认使用用户名" />
+            </div>
+
+            <div class="form-group">
+              <label for="reg-password">登录密码</label>
+              <input id="reg-password" class="input" type="password" placeholder="请输入密码" required />
+            </div>
+
+            <div class="form-group">
+              <label for="reg-password-confirm">确认密码</label>
+              <input id="reg-password-confirm" class="input" type="password" placeholder="请再次输入密码" required />
+            </div>
+
+            <button type="submit" class="btn btn-seal" style="width:100%; padding:11px;">注册普通读者账号</button>
+          </form>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script>
+    let currentLoginRole = "USER";
+
+    document.addEventListener("DOMContentLoaded", () => {
+      renderHeader("login");
+      renderFooter();
+    });
+
+    function switchAuthTab(mode) {
+      const isLogin = mode === "login";
+      document.getElementById("login-form").style.display = isLogin ? "block" : "none";
+      document.getElementById("register-form").style.display = isLogin ? "none" : "block";
+      document.getElementById("tab-btn-login").classList.toggle("active", isLogin);
+      document.getElementById("tab-btn-register").classList.toggle("active", !isLogin);
+    }
+
+    function selectLoginRole(role) {
+      currentLoginRole = role;
+      document.getElementById("role-user-btn").classList.toggle("active", role === "USER");
+      document.getElementById("role-admin-btn").classList.toggle("active", role === "ADMIN");
+    }
+
+    function fillDemo(username, password, role) {
+      selectLoginRole(role);
+      document.getElementById("login-username").value = username;
+      document.getElementById("login-password").value = password;
+    }
+
+    async function submitLogin(event) {
+      event.preventDefault();
+      const username = document.getElementById("login-username").value.trim();
+      const password = document.getElementById("login-password").value;
+
+      try {
+        const user = await apiRequest("/auth/login", {
+          method: "POST",
+          body: JSON.stringify({
+            username,
+            password,
+            loginRole: currentLoginRole
+          })
+        });
+        saveCurrentUser(user);
+        showToast("欢迎回来，" + (user.nickname || user.username));
+
+        setTimeout(() => {
+          if (user.role === "ADMIN") {
+            window.location.href = "admin.html";
+          } else {
+            const redirect = new URLSearchParams(window.location.search).get("redirect");
+            window.location.href = redirect || "index.html";
+          }
+        }, 500);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+      return false;
+    }
+
+    async function submitRegister(event) {
+      event.preventDefault();
+      const username = document.getElementById("reg-username").value.trim();
+      const nickname = document.getElementById("reg-nickname").value.trim();
+      const password = document.getElementById("reg-password").value;
+      const confirmPwd = document.getElementById("reg-password-confirm").value;
+
+      if (password !== confirmPwd) {
+        showToast("两次输入的密码不一致", true);
+        return false;
+      }
+
+      try {
+        const user = await apiRequest("/auth/register", {
+          method: "POST",
+          body: JSON.stringify({ username, nickname, password })
+        });
+        saveCurrentUser(user);
+        showToast("注册成功，已自动登录！");
+        setTimeout(() => {
+          window.location.href = "index.html";
+        }, 600);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+      return false;
+    }
+  </script>
+</body>
+</html>
