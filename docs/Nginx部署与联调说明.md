@@ -40,15 +40,15 @@ mvn clean package
 ```
 打包完成后将生成：`backend/target/shuyu-books-1.0.0.jar`（已由 `.gitignore` 忽略，不会污染 Git 仓库）。
 
-### 3. 一键联动启动（JAR + 隔离式 Nginx 80 端口）
-> 启动前请确认 `80` 与 `8080` 端口未被 IDE 或其他程序占用，且本机 `MySQL` 服务已启动。
+### 3. 一键联动启动（JAR + 隔离式 Nginx 80 端口，CMD 可见窗口）
+> 启动前请确认 `80` 与 `8080` 端口未被 IDE 或其他程序占用，且本机 `MySQL` 服务已启动。脚本会分别打开「`书屿后端 - Spring Boot 8080`」与「`书屿网关 - Nginx 80`」两个可见命令行窗口，便于直观观察运行命令与实时输出。
 
-```powershell
-# 使用已有 JAR 直接启动
-powershell -ExecutionPolicy Bypass -File "e:\作业\java'\JAVA——结课\scripts\start_shuyu.ps1"
+```cmd
+:: 使用已有 JAR 直接启动
+"e:\作业\java'\JAVA——结课\scripts\start_shuyu.cmd"
 
-# 或先重新执行 mvn clean package 再启动
-powershell -ExecutionPolicy Bypass -File "e:\作业\java'\JAVA——结课\scripts\start_shuyu.ps1" -Build
+:: 或先重新执行 mvn clean package 再启动
+"e:\作业\java'\JAVA——结课\scripts\start_shuyu.cmd" build
 ```
 
 启动成功后可访问：
@@ -57,8 +57,8 @@ powershell -ExecutionPolicy Bypass -File "e:\作业\java'\JAVA——结课\scrip
 - **在线接口文档**：`http://localhost/swagger-ui/index.html`
 
 ### 4. 一键停止（不影响本机其他 Nginx / 旧项目）
-```powershell
-powershell -ExecutionPolicy Bypass -File "e:\作业\java'\JAVA——结课\scripts\stop_shuyu.ps1"
+```cmd
+"e:\作业\java'\JAVA——结课\scripts\stop_shuyu.cmd"
 ```
 
 ---
