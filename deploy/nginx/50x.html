@@ -87,32 +87,7 @@
     .subtitle {
       font-size: 15px;
       color: var(--text-muted);
-      margin-bottom: 22px;
-    }
-
-    .tips-box {
-      background: var(--bg-inner);
-      border: 1px dashed var(--gold);
-      border-radius: 8px;
-      padding: 16px 18px;
-      text-align: left;
-      font-size: 14px;
-      color: var(--text-muted);
-      margin-bottom: 24px;
-    }
-
-    .tips-box strong {
-      color: var(--text-main);
-      display: block;
-      margin-bottom: 6px;
-    }
-
-    .tips-box ul {
-      padding-left: 18px;
-    }
-
-    .tips-box li + li {
-      margin-top: 4px;
+      margin-bottom: 28px;
     }
 
     .actions {
@@ -153,12 +128,6 @@
       border-color: var(--primary);
       color: var(--primary);
     }
-
-    .footer-note {
-      margin-top: 22px;
-      font-size: 12px;
-      color: var(--text-muted);
-    }
   </style>
   <script>
     (function () {
@@ -176,24 +145,13 @@
     <div class="seal-badge">书屿 · 致歉</div>
     <h1>实在抱歉，书阁服务暂歇片刻</h1>
     <p class="subtitle">
-      非常抱歉给您的阅读与检索带来不便！当前后端书库服务暂时未能及时响应，或正在启动重启中，请稍候片刻后再试。
+      非常抱歉给您的阅读与检索带来不便！当前书阁服务暂时忙碌或正在维护中，请稍候片刻再试。
     </p>
-
-    <div class="tips-box">
-      <strong>您可以尝试以下操作：</strong>
-      <ul>
-        <li>若页面提示后端未就绪，请稍等几秒后点击下方「重新加载」；</li>
-        <li>若为本地联调环境，请确认 Spring Boot 后端已在 <code>8080</code> 端口正常运行；</li>
-        <li>亦可先返回「书屿」首页，或使用项目 <code>scripts\start_shuyu.cmd</code> 一键检查启动状态。</li>
-      </ul>
-    </div>
 
     <div class="actions">
       <button class="btn btn-primary" type="button" onclick="window.location.reload()">重新加载</button>
       <a class="btn btn-outline" href="/">返回书屿首页</a>
     </div>
-
-    <p class="footer-note">HTTP 500 / 502 / 503 / 504 · Nginx 统一网关异常兜底页</p>
   </main>
 </body>
 </html>
