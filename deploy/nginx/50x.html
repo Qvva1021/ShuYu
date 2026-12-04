@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>书阁暂歇 · 书屿</title>
+  <style>
+    :root {
+      --bg-page: #F7F2E7;
+      --bg-card: #EFE7D6;
+      --bg-inner: #FDFBF7;
+      --text-main: #2D241E;
+      --text-muted: #6E5D50;
+      --primary: #8F4B2B;
+      --primary-hover: #763B20;
+      --seal: #B83B2A;
+      --gold: #C9973E;
+      --border: #D7C8AE;
+      --shadow: 0 10px 28px rgba(74, 49, 35, 0.10);
+    }
+
+    html[data-theme="dark"] {
+      --bg-page: #191411;
+      --bg-card: #261F1B;
+      --bg-inner: #1F1916;
+      --text-main: #EDE3D4;
+      --text-muted: #A9998A;
+      --primary: #C9824D;
+      --primary-hover: #DF9760;
+      --seal: #D45644;
+      --gold: #D5A44E;
+      --border: #44372E;
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.7;
+    }
+
+    .apology-card {
+      width: 100%;
+      max-width: 560px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--seal);
+      border-radius: 10px;
+      padding: 36px 32px;
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+
+    .seal-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 4px;
+      background: var(--seal);
+      color: #F7F2E7;
+      font-family: "STKaiti", "KaiTi", "FangSong", serif;
+      font-size: 14px;
+      letter-spacing: 2px;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-family: "STKaiti", "KaiTi", "FangSong", "Songti SC", Georgia, serif;
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 12px;
+      letter-spacing: 1px;
+    }
+
+    .subtitle {
+      font-size: 15px;
+      color: var(--text-muted);
+      margin-bottom: 22px;
+    }
+
+    .tips-box {
+      background: var(--bg-inner);
+      border: 1px dashed var(--gold);
+      border-radius: 8px;
+      padding: 16px 18px;
+      text-align: left;
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+    }
+
+    .tips-box strong {
+      color: var(--text-main);
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .tips-box ul {
+      padding-left: 18px;
+    }
+
+    .tips-box li + li {
+      margin-top: 4px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 10px 22px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #F7F2E7;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--text-main);
+      border-color: var(--border);
+    }
+
+    .btn-outline:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .footer-note {
+      margin-top: 22px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+  </style>
+  <script>
+    (function () {
+      try {
+        var theme = localStorage.getItem("shuyu_theme");
+        if (theme === "dark") {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <main class="apology-card">
+    <div class="seal-badge">书屿 · 致歉</div>
+    <h1>实在抱歉，书阁服务暂歇片刻</h1>
+    <p class="subtitle">
+      非常抱歉给您的阅读与检索带来不便！当前后端书库服务暂时未能及时响应，或正在启动重启中，请稍候片刻后再试。
+    </p>
+
+    <div class="tips-box">
+      <strong>您可以尝试以下操作：</strong>
+      <ul>
+        <li>若页面提示后端未就绪，请稍等几秒后点击下方「重新加载」；</li>
+        <li>若为本地联调环境，请确认 Spring Boot 后端已在 <code>8080</code> 端口正常运行；</li>
+        <li>亦可先返回「书屿」首页，或使用项目 <code>scripts\start_shuyu.cmd</code> 一键检查启动状态。</li>
+      </ul>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" type="button" onclick="window.location.reload()">重新加载</button>
+      <a class="btn btn-outline" href="/">返回书屿首页</a>
+    </div>
+
+    <p class="footer-note">HTTP 500 / 502 / 503 / 504 · Nginx 统一网关异常兜底页</p>
+  </main>
+</body>
+</html>

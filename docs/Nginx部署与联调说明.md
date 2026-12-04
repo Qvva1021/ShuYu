@@ -10,7 +10,7 @@
 1. **静态资源托管**：监听统一 `80` 端口，直接响应 `frontend/` 下的 6 个原生 HTML 页面及 CSS / JS / 图片资源，并开启 `gzip` 压缩；
 2. **反向代理与消除跨域**：将 `/api/**` 请求原样转发给本地后端 `http://127.0.0.1:8080`。配合 [common.js](../frontend/js/common.js#L15-L17) 的端口自适应判断，当用户通过 `http://localhost`（80 端口）访问时，`API_BASE` 自动设为相对路径 `"/api"`，实现前后端同源访问；
 3. **接口文档统一代理**：将 `/swagger-ui/`、`/swagger-ui.html`、`/v3/api-docs` 代理至 `8080` 端口，支持通过 `http://localhost/swagger-ui/index.html` 调试接口；
-4. **运行隔离与异常兜底**：使用独立的 `shuyu.pid`、`shuyu_access.log`、`shuyu_error.log`，不覆盖本机原有项目日志与 PID；当后端未就绪时由 `50x.html` 兜底提示。
+4. **运行隔离与异常兜底**：使用独立的 `shuyu.pid`、`shuyu_access.log`、`shuyu_error.log`，不覆盖本机原有项目日志与 PID；当后端未就绪或异常超时时，由项目自建的 [50x.html](../deploy/nginx/50x.html) 古风致歉页兜底提示，彻底不依赖 Nginx 原目录的 `html/`。
 
 ---
 
